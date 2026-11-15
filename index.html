@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Meds — Smart Medication Management</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- =========================================================
+       UNAUTHENTICATED VIEW (Register & Login)
+       ========================================================= -->
+  <section id="auth-view" class="auth-container">
+    <div class="auth-card fade-in">
+      <div class="brand-header">
+        <div class="logo-badge pulse-glow">+</div>
+        <h1>Quick Meds</h1>
+        <p>Prescriptions, orders &amp; reminders simplified.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab-btn active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tab-register" class="tab-btn" onclick="switchAuthTab('register')">Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email or Mobile</label>
+          <input type="text" id="login-email" placeholder="alex@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn primary full-width">Secure Login</button>
+        <p class="hint">Demo tip: Click "Fill Demo Account" or register a new user.</p>
+        <button type="button" class="btn ghost full-width" onclick="fillDemoLogin()">Fill Demo Account</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="reg-name" placeholder="Alex Mercer" required />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="alex@example.com" required />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="Create password" required />
+        </div>
+        <div class="form-group">
+          <label>Default Delivery Address</label>
+          <input type="text" id="reg-address" placeholder="42 MG Road, Indiranagar, Bengaluru" required />
+        </div>
+        <button type="submit" class="btn primary full-width">Create Account</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       AUTHENTICATED APPLICATION SHELL
+       ========================================================= -->
+  <div id="app-shell" class="app-layout hidden">
+    <!-- Sidebar Navigation (Clean Labels, No FR Codes) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="logo-badge small">+</span>
+        <h2>Quick Meds</h2>
+      </div>
+
+      <nav class="nav-links">
+        <button class="nav-item active" data-target="home" onclick="navigate('home')">
+          <span>Home Overview</span>
+        </button>
+        <button class="nav-item" data-target="prescriptions" onclick="navigate('prescriptions')">
+          <span>Prescriptions</span>
+        </button>
+        <button class="nav-item" data-target="medicines" onclick="navigate('medicines')">
+          <span>Medicines &amp; Cart</span>
+          <span id="cart-badge" class="badge">0</span>
+        </button>
+        <button class="nav-item" data-target="orders" onclick="navigate('orders')">
+          <span>Orders &amp; Tracking</span>
+        </button>
+        <button class="nav-item" data-target="reminders" onclick="navigate('reminders')">
+          <span>Adherence &amp; Refills</span>
+        </button>
+        <button class="nav-item" data-target="profile" onclick="navigate('profile')">
+          <span>Profile &amp; Addresses</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <strong id="sidebar-username">User</strong>
+          <small>● Encrypted Session</small>
+        </div>
+        <button class="btn danger full-width" onclick="handleLogout()">Secure Logout</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <h2 id="page-title">Home Overview</h2>
+        <div class="topbar-actions">
+          <button class="btn secondary" onclick="navigate('medicines')">
+            🛒 View Cart (<span id="top-cart-count">0</span>)
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: HOME DASHBOARD -->
+      <section id="view-home" class="view-section">
+        <div class="stats-grid">
+          <div class="stat-card gradient-blue">
+            <span>Verified Prescriptions</span>
+            <h3 id="stat-rx">0</h3>
+          </div>
+          <div class="stat-card gradient-teal">
+            <span>Active Orders</span>
+            <h3 id="stat-orders">0</h3>
+          </div>
+          <div class="stat-card gradient-purple">
+            <span>Today's Adherence</span>
+            <h3 id="stat-adherence">0%</h3>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Quick Actions</h3>
+          <p class="muted">Jump straight into managing your health and medications.</p>
+          <div class="quick-actions">
+            <button class="btn primary" onclick="navigate('prescriptions')">📄 Upload New Prescription</button>
+            <button class="btn secondary" onclick="navigate('medicines')">💊 Search Medicine Catalog</button>
+            <button class="btn accent" onclick="navigate('reminders')">⏰ Log Today's Dose</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: PRESCRIPTION HANDLING -->
+      <section id="view-prescriptions" class="view-section hidden">
+        <div class="card">
+          <h3>Upload &amp; Extract Prescription</h3>
+          <p class="muted">Upload an image, PDF, or scan. Unclear fields require manual verification before ordering.</p>
+          <div class="upload-box">
+            <input type="file" id="rx-file-input" accept="image/*,.pdf" onchange="handleRxUpload(event)" />
+            <label for="rx-file-input" class="btn primary">Choose Prescription File (Image / PDF)</label>
+            <button class="btn ghost" onclick="simulateUnclearRx()">Simulate Blurry Scan Upload</button>
+          </div>
+        </div>
+
+        <!-- Manual Verification Panel -->
+        <div id="rx-verify-panel" class="card warning-border hidden">
+          <h4>⚠️ Manual Verification Required (Unclear Scan Text Detected)</h4>
+          <p class="muted">Previewing: <strong id="preview-filename">scan.jpg</strong>. Confirm extracted medicines below:</p>
+          <div id="extracted-items-list" class="verify-list"></div>
+          <div class="action-row">
+            <button class="btn primary" onclick="confirmRxVerification()">Confirm &amp; Save Verified Prescription</button>
+            <button class="btn ghost" onclick="cancelRxVerification()">Discard</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Historical Prescriptions</h3>
+          <div id="rx-history-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: MEDICINE SEARCH & SHOPPING CART -->
+      <section id="view-medicines" class="view-section hidden">
+        <div class="split-layout">
+          <!-- Catalog Search -->
+          <div class="card">
+            <h3>Medicine Catalog</h3>
+            <div class="search-bar">
+              <input type="text" id="med-search-input" placeholder="Search by name, brand, or form (e.g. Tablet, Syrup)..." oninput="renderCatalog()" />
+              <select id="med-form-filter" onchange="renderCatalog()">
+                <option value="ALL">All Forms</option>
+                <option value="Tablet">Tablet</option>
+                <option value="Capsule">Capsule</option>
+                <option value="Syrup">Syrup</option>
+                <option value="Inhaler">Inhaler</option>
+              </select>
+            </div>
+            <div id="catalog-list" class="catalog-grid"></div>
+          </div>
+
+          <!-- Shopping Cart & Checkout -->
+          <div class="card cart-panel">
+            <h3>Shopping Cart &amp; Checkout</h3>
+            <div id="cart-items-list" class="list-stack"></div>
+
+            <div class="checkout-box">
+              <div class="total-row">
+                <span>Total Payable:</span>
+                <strong id="cart-total">₹0.00</strong>
+              </div>
+
+              <div class="form-group">
+                <label>Select Delivery Address</label>
+                <select id="checkout-address-select"></select>
+              </div>
+
+              <div class="form-group">
+                <label>Payment Method (Encrypted)</label>
+                <select id="checkout-payment-method">
+                  <option value="UPI / Instant Pay">UPI / Instant Pay</option>
+                  <option value="Credit / Debit Card">Credit / Debit Card</option>
+                  <option value="NetBanking">NetBanking</option>
+                </select>
+              </div>
+
+              <button class="btn primary full-width" onclick="placeOrder()">Complete Secure Payment &amp; Order</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: ORDER FULFILLMENT & TRACKING -->
+      <section id="view-orders" class="view-section hidden">
+        <div class="card">
+          <h3>Order Confirmations &amp; Real-Time Fulfillment</h3>
+          <p class="muted">Track partner pharmacy fulfillment stages from processing to doorstep delivery.</p>
+          <div id="orders-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: ADHERENCE & REFILLS -->
+      <section id="view-reminders" class="view-section hidden">
+        <div class="card">
+          <h3>Daily Medication Schedule &amp; Dose Logger</h3>
+          <p class="muted">Log doses as Taken, Skipped, or Missed. Refill alerts trigger automatically when stock is low.</p>
+          <div id="adherence-list" class="list-stack"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: PROFILE & DELIVERY ADDRESSES -->
+      <section id="view-profile" class="view-section hidden">
+        <div class="card">
+          <h3>Personal Profile</h3>
+          <form onsubmit="updateProfile(event)">
+            <div class="form-group">
+              <label>Full Name</label>
+              <input type="text" id="prof-name" required />
+            </div>
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="prof-email" disabled />
+            </div>
+            <button type="submit" class="btn primary">Save Profile Changes</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Saved Delivery Addresses</h3>
+          <div id="address-list" class="list-stack"></div>
+          <div class="inline-form">
+            <input type="text" id="new-address-input" placeholder="Add new delivery address..." />
+            <button class="btn secondary" onclick="addAddress()">Add Address</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
