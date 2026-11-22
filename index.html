@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Quick Meds — Smart Medication Management</title>
   <link rel="stylesheet" href="styles.css" />
+  <!-- Client-side OCR engine for reading uploaded prescription photos -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 </head>
 <body>
 
@@ -69,7 +71,7 @@
        AUTHENTICATED APPLICATION SHELL
        ========================================================= -->
   <div id="app-shell" class="app-layout hidden">
-    <!-- Sidebar Navigation (Clean Labels, No FR Codes) -->
+    <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <div class="sidebar-brand">
         <span class="logo-badge small">+</span>
@@ -150,19 +152,28 @@
       <!-- VIEW 2: PRESCRIPTION HANDLING -->
       <section id="view-prescriptions" class="view-section hidden">
         <div class="card">
-          <h3>Upload &amp; Extract Prescription</h3>
-          <p class="muted">Upload an image, PDF, or scan. Unclear fields require manual verification before ordering.</p>
+          <h3>Upload &amp; Fetch Prescription Data</h3>
+          <p class="muted">Upload a prescription photo (JPG/PNG), text summary, or PDF. Photos are scanned using OCR to detect medicine names, generics, and dosages.</p>
           <div class="upload-box">
-            <input type="file" id="rx-file-input" accept="image/*,.pdf" onchange="handleRxUpload(event)" />
-            <label for="rx-file-input" class="btn primary">Choose Prescription File (Image / PDF)</label>
-            <button class="btn ghost" onclick="simulateUnclearRx()">Simulate Blurry Scan Upload</button>
+            <input type="file" id="rx-file-input" accept="image/*,.pdf,.txt,.csv,.md" onchange="handleRxUpload(event)" />
+            <label for="rx-file-input" class="btn primary">Choose Photo / Document</label>
+            <button class="btn ghost" onclick="simulateUnclearRx()">Test Sample Prescription Text</button>
+          </div>
+
+          <div id="ocr-status" class="muted" style="margin-top: 12px; font-weight: 600;"></div>
+
+          <div class="form-group" style="margin-top: 14px;">
+            <label>Or Paste / Edit Prescription Text Directly to Extract Medicines</label>
+            <textarea id="rx-raw-text-input" rows="4" placeholder="Example:&#10;Tab. Augmentin 625 Duo - 1-0-1&#10;Cap. Pan-D - 1-0-0&#10;Tab. Montair LC - 0-0-1"></textarea>
+            <button class="btn secondary small" style="margin-top: 8px;" onclick="extractFromPastedText()">Extract Medicines from Text</button>
           </div>
         </div>
 
         <!-- Manual Verification Panel -->
         <div id="rx-verify-panel" class="card warning-border hidden">
-          <h4>⚠️ Manual Verification Required (Unclear Scan Text Detected)</h4>
-          <p class="muted">Previewing: <strong id="preview-filename">scan.jpg</strong>. Confirm extracted medicines below:</p>
+          <h4>🩺 Extracted Prescription Review &amp; Verification</h4>
+          <p class="muted">Source: <strong id="preview-filename">scan.jpg</strong></p>
+          <div id="ocr-raw-preview" class="ocr-box"></div>
           <div id="extracted-items-list" class="verify-list"></div>
           <div class="action-row">
             <button class="btn primary" onclick="confirmRxVerification()">Confirm &amp; Save Verified Prescription</button>
@@ -181,15 +192,17 @@
         <div class="split-layout">
           <!-- Catalog Search -->
           <div class="card">
-            <h3>Medicine Catalog</h3>
+            <h3>Medicine &amp; Drug Catalog (<span id="catalog-count">0</span> items)</h3>
             <div class="search-bar">
-              <input type="text" id="med-search-input" placeholder="Search by name, brand, or form (e.g. Tablet, Syrup)..." oninput="renderCatalog()" />
+              <input type="text" id="med-search-input" placeholder="Search brand, generic salt (e.g. Paracetamol, Metformin), or company..." oninput="renderCatalog()" />
               <select id="med-form-filter" onchange="renderCatalog()">
                 <option value="ALL">All Forms</option>
                 <option value="Tablet">Tablet</option>
                 <option value="Capsule">Capsule</option>
                 <option value="Syrup">Syrup</option>
                 <option value="Inhaler">Inhaler</option>
+                <option value="Ointment">Ointment</option>
+                <option value="Drops">Drops</option>
               </select>
             </div>
             <div id="catalog-list" class="catalog-grid"></div>
